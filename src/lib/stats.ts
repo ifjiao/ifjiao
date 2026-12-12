@@ -17,16 +17,17 @@ export function useStats() {
   const [s, setS] = useState<Stats | null>(null)
   useEffect(() => {
     if (!supabase) return
-    supabase.rpc('site_stats').then(({ data }) => { if (data) setS(data as Stats) })
+    visitDone.then(() => supabase!.rpc('site_stats')).then(({ data }) => { if (data) setS(data as Stats) })
   }, [])
   return s
 }
 
 /** 每個瀏覽器每次造訪只算一次緣分 */
 let bumped = false
+let visitDone: Promise<unknown> = Promise.resolve()
 export function bumpVisit() {
   if (!supabase || bumped) return
   bumped = true
   try { if (sessionStorage.getItem('if_visit')) return; sessionStorage.setItem('if_visit', '1') } catch { /* 無痕模式 */ }
-  supabase.rpc('bump_visit').then(() => {})
+  visitDone = Promise.resolve(supabase.rpc('bump_visit')).catch(() => {})
 }
