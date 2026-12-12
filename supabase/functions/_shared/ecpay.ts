@@ -3,10 +3,10 @@
 //   ECPAY_MODE=prod、ECPAY_MERCHANT_ID、ECPAY_HASH_KEY、ECPAY_HASH_IV
 // 沒設定時使用綠界公開的測試帳號（不會真的扣款）。
 
-export const MODE = Deno.env.get('ECPAY_MODE') === 'prod' ? 'prod' : 'stage'
-export const MERCHANT_ID = MODE === 'prod' ? Deno.env.get('ECPAY_MERCHANT_ID')! : '3002607'
-const HASH_KEY = MODE === 'prod' ? Deno.env.get('ECPAY_HASH_KEY')! : 'pwFHCqoQZGmho4w6'
-const HASH_IV = MODE === 'prod' ? Deno.env.get('ECPAY_HASH_IV')! : 'EkRm7iFT261dpevs'
+export const MODE = (Deno.env.get('ECPAY_MODE') ?? '').trim() === 'prod' ? 'prod' : 'stage'
+export const MERCHANT_ID = MODE === 'prod' ? (Deno.env.get('ECPAY_MERCHANT_ID') ?? '').trim() : '3002607'
+const HASH_KEY = MODE === 'prod' ? (Deno.env.get('ECPAY_HASH_KEY') ?? '').trim() : 'pwFHCqoQZGmho4w6'
+const HASH_IV = MODE === 'prod' ? (Deno.env.get('ECPAY_HASH_IV') ?? '').trim() : 'EkRm7iFT261dpevs'
 export const CHECKOUT_URL = MODE === 'prod'
   ? 'https://payment.ecpay.com.tw/Cashier/AioCheckOut/V5'
   : 'https://payment-stage.ecpay.com.tw/Cashier/AioCheckOut/V5'
