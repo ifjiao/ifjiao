@@ -4,9 +4,11 @@ import { DemoNote, MuteNote } from '../components/Gate'
 import { supabase } from '../lib/supabase'
 import { canSpeak, useProfile } from '../lib/profile'
 import { timeAgo, titleName, type Author } from '../lib/util'
+import { shareCard } from '../lib/shareCard'
 
-const CATS = ['天氣之子', '命帶停車格', '發票中獎', '巧遇貴人', '心想事成', '其他'] as const
-const ICON: Record<string, string> = { 天氣之子: '☼', 命帶停車格: 'P', 發票中獎: '✉', 巧遇貴人: '✧', 心想事成: '☾', 其他: '✦' }
+const CATS = ['天氣之子', '命帶停車格', '發票中獎', '巧遇貴人', '心想事成', '集氣成真', '其他'] as const
+const POST_CATS = CATS.filter((c) => c !== '集氣成真')
+const ICON: Record<string, string> = { 天氣之子: '☼', 命帶停車格: 'P', 發票中獎: '✉', 巧遇貴人: '✧', 心想事成: '☾', 集氣成真: '♥', 其他: '✦' }
 
 type Row = { id: string; user_id: string | null; category: string; body: string; is_system: boolean; created_at: string; profiles: Author; miracle_cheers: { user_id: string }[] }
 
@@ -18,6 +20,7 @@ export default function Miracles() {
   const [cat, setCat] = useState<string>('天氣之子')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const [shareMsg, setShareMsg] = useState('')
 
   const load = useCallback(async () => {
     if (!supabase) return
@@ -45,6 +48,13 @@ export default function Miracles() {
     setBody(''); setMsg('已獻上奇蹟 +2 奉獻值'); load(); reload()
   }
 
+  async function share(r: Row) {
+    const kicker = r.category === '集氣成真' ? '集氣成真' : r.category === '心想事成' ? '願望實現了' : `今日奇蹟・${r.category}`
+    const body = r.body.replace(/^✦ (願望實現了！|集氣成真！)\n/, '')
+    const res = await shareCard({ kicker, body, author: r.profiles?.nickname }, `我在 if 教分享了一個小奇蹟 ✦ ${body.split('\n')[0]}`)
+    if (res === 'downloaded') setShareMsg('分享圖已下載，文字也複製好了，可以貼到 IG 或 Threads')
+  }
+
   async function cheer(r: Row) {
     if (!supabase || !profile?.id || r.miracle_cheers.some((c) => c.user_id === profile.id)) return
     setRows((rs) => rs.map((x) => (x.id === r.id ? { ...x, miracle_cheers: [...x.miracle_cheers, { user_id: profile.id! }] } : x)))
@@ -60,7 +70,7 @@ export default function Miracles() {
           <label htmlFor="mir" style={{ fontSize: 13, fontWeight: 700, color: '#5E4A1E' }}>獻上今天的奇蹟</label>
           <textarea id="mir" className="field" rows={3} maxLength={300} value={body} onChange={(e) => setBody(e.target.value)} placeholder="例：走出公司雨就停了、停車場剛好空出一格…" />
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {CATS.map((c) => (
+            {POST_CATS.map((c) => (
               <button type="button" key={c} onClick={() => setCat(c)} className="chip"
                 style={c === cat ? { background: 'var(--ink)', color: 'var(--ivory)', borderColor: 'var(--ink)' } : { color: '#5E4A1E', borderColor: '#B9A57A' }}>{c}</button>
             ))}
@@ -75,6 +85,7 @@ export default function Miracles() {
       </div>
 
       <DemoNote />
+      {shareMsg && <div style={{ fontSize: 13, color: 'var(--gold-2)' }}>{shareMsg}</div>}
       {supabase && rows.length === 0 && <div className="note" style={{ textAlign: 'center' }}>還沒有人分享，成為第一個吧！</div>}
       {rows.map((r) => {
         const cheered = !!profile?.id && r.miracle_cheers.some((c) => c.user_id === profile.id)
@@ -91,6 +102,9 @@ export default function Miracles() {
             <p style={{ margin: 0, fontSize: 15, lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>{r.body}</p>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: 12, color: 'var(--muted)' }}><span className="badge">{titleName(r.profiles?.title_lv)}</span> {r.profiles?.nickname}</span>
+              {r.user_id === profile?.id && (
+                <button onClick={() => share(r)} style={{ height: 36, padding: '0 12px', borderRadius: 18, border: '1px solid var(--gold)', background: 'none', color: 'var(--gold-2)', fontSize: 13, marginLeft: 'auto' }}>分享貼文 ↗</button>
+              )}
               <button onClick={() => cheer(r)} disabled={cheered || r.user_id === profile?.id}
                 style={{ height: 36, padding: '0 14px', borderRadius: 18, border: '1px solid var(--gold)', background: cheered ? 'var(--gold)' : 'none', color: cheered ? 'var(--night)' : 'var(--gold-2)', fontSize: 13 }}>
                 沾喜氣 ✦ {r.miracle_cheers.length}

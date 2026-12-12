@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom'
 import { Garland, PageHead } from '../components/Ornaments'
 import { DemoNote } from '../components/Gate'
 import { IconHeart, IconLock } from '../components/Icons'
-import { SITE, supabase } from '../lib/supabase'
+import { supabase } from '../lib/supabase'
 import { useProfile } from '../lib/profile'
 import { useStats } from '../lib/stats'
+import { shareCard } from '../lib/shareCard'
 
 const CATS = ['工作', '財運', '感情', '健康', '小確幸']
 type Wish = { id: string; category: string; body: string; fulfilled_at: string | null; thanks: string | null; created_at: string }
@@ -43,7 +44,7 @@ export default function Wishes() {
     const t = thanks.trim()
     await supabase.from('wishes').update({ fulfilled_at: new Date().toISOString(), thanks: t || null }).eq('id', w.id)
     if (publish) {
-      const text = `✦ 願望實現了！\n「${w.body}」${t ? `\n${t}` : ''}`.slice(0, 300)
+      const text = `✦ 願望實現了！\n「${w.body}」\n許願 ${days(w.created_at)} 天後實現${t ? `\n${t}` : ''}`.slice(0, 300)
       await supabase.from('miracles').insert({ user_id: profile.id, category: '心想事成', body: text })
       setNote('✦ 已還願，並分享到奇蹟牆讓大家沾喜氣')
     } else setNote('✦ 已還願 +10 奉獻值')
@@ -51,14 +52,14 @@ export default function Wishes() {
   }
 
   async function share(w: Wish) {
-    const text = `我在 if 教許的願望實現了！「${w.body}」你也來許個願吧`
-    try {
-      if (navigator.share) await navigator.share({ title: 'if 教・願望實現', text, url: SITE })
-      else { await navigator.clipboard.writeText(`${text} ${SITE}`); setNote('已複製，可以貼給朋友了') }
-    } catch { /* 取消分享 */ }
+    const d = took(w)
+    const res = await shareCard({ kicker: '願望實現了', body: `「${w.body}」${w.thanks ? `\n${w.thanks}` : ''}`, stat: `許願 ${d} 天後實現`, author: profile?.nickname },
+      `我在 if 教許的願望，${d} 天後實現了！你也來許個願吧`)
+    if (res === 'downloaded') setNote('分享圖已下載，文字也複製好了，可以貼到 IG 或 Threads')
   }
 
-  const days = (iso: string) => Math.max(1, Math.ceil((Date.now() - new Date(iso).getTime()) / 86400000))
+  const days = (iso: string, until = Date.now()) => Math.max(1, Math.ceil((until - new Date(iso).getTime()) / 86400000))
+  const took = (w: Wish) => days(w.created_at, w.fulfilled_at ? new Date(w.fulfilled_at).getTime() : Date.now())
 
   return (
     <div className="page">
@@ -92,13 +93,13 @@ export default function Wishes() {
       {list.map((w) => (
         <div key={w.id} className="parch" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--ink-2)' }}>
-            <span>{w.category}・{w.fulfilled_at ? '已還願' : `許願第 ${days(w.created_at)} 天`}</span>
+            <span>{w.category}・{w.fulfilled_at ? `許願 ${took(w)} 天後實現` : `許願第 ${days(w.created_at)} 天`}</span>
             <span style={{ color: w.fulfilled_at ? '#3F6B3A' : '#8A6A2F', fontWeight: 700 }}>{w.fulfilled_at ? '✓ 已實現' : '等待中'}</span>
           </div>
           <div style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'pre-wrap' }}>{w.body}</div>
           {w.thanks && <div style={{ fontSize: 12, color: 'var(--ink-2)' }}>還願心得：{w.thanks}</div>}
           {w.fulfilled_at && (
-            <button onClick={() => share(w)} style={{ alignSelf: 'flex-start', height: 36, padding: '0 14px', borderRadius: 18, border: '1px solid var(--ink)', background: 'none', color: 'var(--ink)', fontSize: 13 }}>分享這個好消息給朋友</button>
+            <button onClick={() => share(w)} style={{ alignSelf: 'flex-start', height: 36, padding: '0 14px', borderRadius: 18, border: '1px solid var(--ink)', background: 'none', color: 'var(--ink)', fontSize: 13 }}>分享貼文 ↗</button>
           )}
           {!w.fulfilled_at && thanking !== w.id && (
             <button onClick={() => setThanking(w.id)} style={{ alignSelf: 'flex-start', height: 36, padding: '0 14px', borderRadius: 18, border: '1px solid var(--ink)', background: 'none', color: 'var(--ink)', fontSize: 13 }}>實現了！回來還願</button>

@@ -16,20 +16,61 @@ const KINDS = [
 ]
 const DEEDS = ['捐款', '捐血', '志工', '助人', '其他'] as const
 
+// 三種燈各有造型：小燭＝白色矮蠟燭、祈願燭＝紫色細長蠟燭、長明燈＝金色蓮花油燈
+const LOOK: Record<string, { wax: string; band?: string; w: number; max: number; flame: number; glow: string }> = {
+  小燭: { wax: '#F3EBDD', w: 14, max: 26, flame: 0.8, glow: '#E3C98E' },
+  祈願燭: { wax: '#8E6BBF', band: '#E3C98E', w: 16, max: 54, flame: 1, glow: '#C9A8F0' },
+  長明燈: { wax: '#C9A35C', w: 30, max: 0, flame: 1.25, glow: '#F6D48A' },
+}
+
+function Flame({ scale, glow, speed }: { scale: number; glow: string; speed: number }) {
+  return (
+    <div style={{ position: 'relative', width: 22 * scale, height: 30 * scale, display: 'flex', justifyContent: 'center', alignItems: 'flex-end' }}>
+      <span style={{ position: 'absolute', bottom: 2, width: 26 * scale, height: 26 * scale, borderRadius: '50%', background: glow, filter: 'blur(8px)', animation: 'glow 2.4s infinite' }} />
+      <span style={{ position: 'relative', width: 10 * scale, height: 20 * scale, borderRadius: '50% 50% 45% 45% / 65% 65% 35% 35%', background: '#F6D48A', boxShadow: 'inset 0 -4px 4px #E08A3C', transformOrigin: '50% 100%', animation: `flick ${speed}s infinite` }} />
+    </div>
+  )
+}
+
+/** 小圖示（選燈按鈕用） */
+export function CandleIcon({ kind }: { kind: string }) {
+  const l = LOOK[kind] ?? LOOK['小燭']
+  if (kind === '長明燈') return (
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3c3 4 3 7 0 9-3-2-3-5 0-9z" fill="#F6D48A" /><path d="M4 18c4 0 6 3 13 3s9-3 13-3c-1 6-6 9-13 9S5 24 4 18z" fill={l.wax} /><path d="M9 17c2-3 5-4 8-4s6 1 8 4" stroke={l.wax} strokeWidth="2" fill="none" /><rect x="13" y="27" width="8" height="3" rx="1" fill={l.wax} /></svg>
+  )
+  return (
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3c3 4 3 7 0 9-3-2-3-5 0-9z" fill="#F6D48A" /><rect x={17 - l.w / 3} y={kind === '小燭' ? 20 : 13} width={(l.w * 2) / 3} height={kind === '小燭' ? 10 : 17} rx="2" fill={l.wax} />{l.band && <rect x={17 - l.w / 3} y="22" width={(l.w * 2) / 3} height="2" fill={l.band} />}<rect x="9" y="30" width="16" height="2" rx="1" fill="#C9A35C" /></svg>
+  )
+}
+
 function CandleView({ c, mine, now }: { c: Candle; mine: boolean; now: number }) {
   const total = new Date(c.burns_until).getTime() - new Date(c.lit_at).getTime()
   const left = Math.max(0, new Date(c.burns_until).getTime() - now)
-  const wax = 8 + 52 * (left / total)
+  const ratio = left / total
+  const l = LOOK[c.kind] ?? LOOK['小燭']
   const speed = 1.2 + (c.id.charCodeAt(0) % 4) * 0.35
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }} title={`${c.profiles?.nickname ?? ''}的${c.kind}`}>
-      <div style={{ position: 'relative', width: 22, height: 30, display: 'flex', justifyContent: 'center', alignItems: 'flex-end' }}>
-        <span style={{ position: 'absolute', bottom: 2, width: 26, height: 26, borderRadius: '50%', background: '#E3C98E', filter: 'blur(8px)', animation: 'glow 2.4s infinite' }} />
-        <span style={{ position: 'relative', width: 10, height: 20, borderRadius: '50% 50% 45% 45% / 65% 65% 35% 35%', background: '#F6D48A', boxShadow: 'inset 0 -4px 4px #E08A3C', transformOrigin: '50% 100%', animation: `flick ${speed}s infinite` }} />
-      </div>
-      <span style={{ width: 2, height: 4, background: 'var(--ink)' }} />
-      <span style={{ width: 18, height: wax, background: 'var(--ivory)', borderRadius: '3px 3px 1px 1px', transition: 'height 1s linear' }} />
-      <span style={{ width: 28, height: 4, borderRadius: 2, background: 'var(--gold)' }} />
+      <Flame scale={l.flame} glow={l.glow} speed={speed} />
+      {c.kind === '長明燈' ? (
+        // 蓮花油燈：燈油隨時間變少
+        <div style={{ position: 'relative', width: 34, height: 20, marginTop: -2 }}>
+          <svg width="34" height="20" viewBox="0 0 34 20" aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
+            <path d="M1 4c4 0 6 3 16 3S29 4 33 4c-1 8-7 12-16 12S2 12 1 4z" fill={l.wax} />
+            <path d="M5 5c2-3 6-4 12-4s10 1 12 4" stroke={l.wax} strokeWidth="1.6" fill="none" />
+            <path d={`M${6 + (1 - ratio) * 4} 8h${22 - (1 - ratio) * 8}`} stroke="#7A4E1E" strokeWidth="2.2" strokeLinecap="round" opacity={0.25 + ratio * 0.6} />
+            <rect x="12" y="16" width="10" height="4" rx="1" fill={l.wax} />
+          </svg>
+        </div>
+      ) : (
+        <>
+          <span style={{ width: 2, height: 4, background: 'var(--ink)' }} />
+          <span style={{ position: 'relative', width: l.w, height: 6 + (l.max - 6) * ratio, background: l.wax, borderRadius: '3px 3px 1px 1px', transition: 'height 1s linear', overflow: 'hidden' }}>
+            {l.band && <span style={{ position: 'absolute', left: 0, right: 0, bottom: 6, height: 2, background: l.band }} />}
+          </span>
+          <span style={{ width: l.w + 10, height: 4, borderRadius: 2, background: 'var(--gold)' }} />
+        </>
+      )}
       <span style={{ marginTop: 4, fontSize: 10, color: mine ? 'var(--gold-2)' : 'var(--soft)', maxWidth: 52, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {mine ? '你' : c.profiles?.nickname}
       </span>
@@ -174,8 +215,8 @@ export default function Candles() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
           {KINDS.map((k) => (
             <button key={k.kind} onClick={() => setKind(k.kind)}
-              style={{ minHeight: 70, borderRadius: 12, border: k.kind === kind ? '2px solid var(--gold)' : '1px solid var(--line)', background: k.kind === kind ? '#2E2450' : 'none', color: '#D9CBB0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-              <b style={{ fontSize: 14, color: k.kind === kind ? 'var(--gold-2)' : 'var(--text)' }}>{k.kind}</b><span style={{ fontSize: 11 }}>{k.life}</span><span className="en" style={{ fontSize: 13, color: 'var(--gold-2)' }}>{priceOf(k.kind) === 0 ? '免費' : `NT$ ${priceOf(k.kind)}`}</span>
+              style={{ minHeight: 104, borderRadius: 12, border: k.kind === kind ? '2px solid var(--gold)' : '1px solid var(--line)', background: k.kind === kind ? '#2E2450' : 'none', color: '#D9CBB0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+              <CandleIcon kind={k.kind} /><b style={{ fontSize: 14, color: k.kind === kind ? 'var(--gold-2)' : 'var(--text)' }}>{k.kind}</b><span style={{ fontSize: 11 }}>{k.life}</span><span className="en" style={{ fontSize: 13, color: 'var(--gold-2)' }}>{priceOf(k.kind) === 0 ? '免費' : `NT$ ${priceOf(k.kind)}`}</span>
             </button>
           ))}
         </div>
