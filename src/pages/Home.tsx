@@ -40,7 +40,7 @@ export default function Home() {
     <div className="page" style={{ paddingTop: 0 }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 0 0' }}>
         <div>
-          <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: 4, color: 'var(--gold-2)' }}><span className="en">if</span> 教</div>
+          <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: 4, color: 'var(--gold-2)', display: 'flex', alignItems: 'baseline', gap: 6 }}><span className="logo" style={{ fontSize: 40 }}>if</span>教</div>
           <div className="en" style={{ fontSize: 10, letterSpacing: 3, color: 'var(--gold)' }}>TEMPLE OF FORTUNE</div>
         </div>
         <Link to="/me" aria-label="我的頭銜與圖卡" style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text)' }}>

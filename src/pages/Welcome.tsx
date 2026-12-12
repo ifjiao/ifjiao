@@ -27,7 +27,7 @@ export default function Welcome() {
               <svg width="190" height="190" viewBox="0 0 190 190" aria-hidden="true" fill="none" stroke="#E3C98E" strokeWidth="1" style={{ position: 'absolute', inset: 0, animation: 'spin 24s linear infinite reverse' }}>
                 <circle cx="95" cy="95" r="64" /><path d="M95 31l6 18 18 6-18 6-6 18-6-18-18-6 18-6z" />
               </svg>
-              <div className="en" style={{ fontSize: 44, fontWeight: 700, color: 'var(--gold-2)', animation: 'glow 3s infinite' }}>if</div>
+              <div className="logo" style={{ fontSize: 76, paddingRight: 6, color: 'var(--gold-2)', animation: 'glow 3s infinite' }}>if</div>
             </div>
             <div className="en rise" style={{ fontSize: 11, letterSpacing: 5, color: 'var(--gold)' }}>THE CHURCH OF IF</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10, fontSize: 16, lineHeight: 1.6 }}>

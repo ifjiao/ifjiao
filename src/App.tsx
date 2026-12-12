@@ -18,7 +18,7 @@ import Chat from './pages/Chat'
 function Loading() {
   return (
     <div className="app" style={{ alignItems: 'center', justifyContent: 'center' }}>
-      <div className="en" style={{ fontSize: 40, color: 'var(--gold-2)', animation: 'glow 1.6s infinite' }}>if</div>
+      <div className="logo" style={{ fontSize: 64, color: 'var(--gold-2)', animation: 'glow 1.6s infinite' }}>if</div>
     </div>
   )
 }
