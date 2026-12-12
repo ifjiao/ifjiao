@@ -97,6 +97,12 @@ export default function Home() {
         </section>
       )}
 
+      <Link to="/guardian" style={{ display: 'flex', alignItems: 'center', gap: 12, border: '1px solid var(--gold)', borderRadius: 14, background: '#2E2450', padding: '12px 14px', color: 'var(--text)' }}>
+        <span style={{ fontSize: 26, color: 'var(--gold-2)' }}>✧</span>
+        <span style={{ flex: 1, fontSize: 13, lineHeight: 1.5 }}><b style={{ color: 'var(--gold-2)' }}>你的好運守護原型是？</b><br />5 題小測驗，找到守護你的那張神諭卡</span>
+        <span style={{ fontSize: 13, color: 'var(--gold-2)' }}>去測驗 ›</span>
+      </Link>
+
       <Link to="/blessing" style={{ display: 'flex', alignItems: 'center', gap: 12, border: '1px solid var(--gold)', borderRadius: 14, background: '#2E2450', padding: '12px 14px', color: 'var(--text)' }}>
         <IconHeart size={26} />
         <span style={{ flex: 1, fontSize: 13, lineHeight: 1.5 }}><b style={{ color: 'var(--gold-2)' }}>強力祈福</b><br />看看誰需要大家幫忙集氣</span>

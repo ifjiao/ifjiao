@@ -39,6 +39,12 @@ export default function Me() {
         <button onClick={() => signOut()} style={{ background: 'none', border: 0, color: 'var(--soft)', fontSize: 13, height: 36 }}>登出</button>
       </section>
 
+      <Link to="/guardian" style={{ display: 'flex', alignItems: 'center', gap: 12, border: '1px solid var(--gold)', borderRadius: 14, background: '#2E2450', padding: '12px 14px', color: 'var(--text)' }}>
+        <span style={{ fontSize: 26, color: 'var(--gold-2)' }}>✧</span>
+        <span style={{ flex: 1, fontSize: 13, lineHeight: 1.5 }}><b style={{ color: 'var(--gold-2)' }}>我的好運守護原型</b><br />5 題小測驗＋你的 if 教紀錄，算出守護你的神諭卡</span>
+        <span style={{ fontSize: 18, color: 'var(--gold-2)' }}>›</span>
+      </Link>
+
       <Newsletter />
 
       <section className="panel" style={{ border: '1px solid var(--gold)' }}>

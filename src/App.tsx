@@ -16,6 +16,7 @@ import Candles from './pages/Candles'
 import Blessing from './pages/Blessing'
 import Market from './pages/Market'
 import Chat from './pages/Chat'
+import Guardian from './pages/Guardian'
 import { Privacy, Terms } from './pages/Legal'
 
 // 一載入就算一次緣分（要在各頁讀統計之前）
@@ -72,6 +73,7 @@ export default function App() {
             <Route path="candles" element={<Candles />} />
             <Route path="market" element={<Market />} />
             <Route path="chat/:id" element={<Chat />} />
+            <Route path="guardian" element={<Guardian />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

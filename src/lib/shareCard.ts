@@ -6,6 +6,7 @@ export type ShareInfo = {
   body: string // 主要內容
   stat?: string // 例如「12 位奕教徒集氣・6 小時內實現」
   author?: string // 「晴天的小星星」
+  cardImg?: string // 有的話，畫上神諭卡圖（守護原型小卡用）
 }
 
 const W = 1080, H = 1350
@@ -15,7 +16,11 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number) {
   for (const para of text.split('\n')) {
     let line = ''
     for (const ch of para) {
-      if (ctx.measureText(line + ch).width > max && line) { lines.push(line); line = ch } else line += ch
+      if (ctx.measureText(line + ch).width > max && line) {
+        // 標點不放行首：把前一個字一起帶到下一行
+        if ('」』，。！？、；：）'.includes(ch) && line.length > 1) { lines.push(line.slice(0, -1)); line = line.slice(-1) + ch }
+        else { lines.push(line); line = ch }
+      } else line += ch
     }
     lines.push(line)
   }
@@ -32,8 +37,16 @@ async function loadFonts() {
   } catch { /* 字型沒載到就用預設字型 */ }
 }
 
+function loadImg(src: string) {
+  return new Promise<HTMLImageElement | null>((res) => {
+    const i = new Image(); i.crossOrigin = 'anonymous'
+    i.onload = () => res(i); i.onerror = () => res(null); i.src = src
+  })
+}
+
 export async function makeShareImage(info: ShareInfo): Promise<Blob> {
   await loadFonts()
+  const art = info.cardImg ? await loadImg(info.cardImg) : null
   const c = document.createElement('canvas')
   c.width = W; c.height = H
   const ctx = c.getContext('2d')!
@@ -48,7 +61,7 @@ export async function makeShareImage(info: ShareInfo): Promise<Blob> {
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H)
   // 星星（固定位置，每張圖一樣）
   ctx.fillStyle = 'rgba(246,236,214,.7)'
-  for (const [x, y, r] of [[120, 160, 3], [930, 220, 2.5], [200, 980, 2], [880, 1060, 3], [520, 120, 2], [990, 640, 2], [80, 560, 2.5]]) {
+  for (const [x, y, r] of [[120, 160, 3], [930, 220, 2.5], [200, 980, 2], [880, 1060, 3], [960, 420, 2], [990, 640, 2], [80, 560, 2.5]]) {
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill()
   }
   // 金色雙框
@@ -57,6 +70,7 @@ export async function makeShareImage(info: ShareInfo): Promise<Blob> {
   ctx.lineWidth = 1; ctx.strokeRect(64, 64, W - 128, H - 128)
 
   ctx.textAlign = 'center'
+  if (art) return drawArchetype(c, ctx, info, art, zh)
   ctx.fillStyle = '#E3C98E'
   ctx.font = '400 150px "Great Vibes", cursive'
   ctx.fillText('if', W / 2 - 20, 260)
@@ -101,6 +115,33 @@ export async function makeShareImage(info: ShareInfo): Promise<Blob> {
   ctx.fillStyle = '#C9A35C'
   ctx.fillText(SITE.replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, 1245)
 
+  return new Promise((res) => c.toBlob((b) => res(b!), 'image/png'))
+}
+
+// 守護原型小卡：上面神諭卡，下面原型名稱、核心價值、一句話
+function drawArchetype(c: HTMLCanvasElement, ctx: CanvasRenderingContext2D, info: ShareInfo, art: HTMLImageElement, zh: string): Promise<Blob> {
+  ctx.fillStyle = '#C9A35C'
+  ctx.font = '600 24px Cinzel, serif'
+  ctx.fillText('I F   ·   M Y   G U A R D I A N', W / 2, 128)
+  ctx.font = `700 40px ${zh}`
+  ctx.fillStyle = '#E3C98E'
+  ctx.fillText(`✦ ${info.kicker} ✦`, W / 2, 190)
+  const cw = 360, ch = 540, cx = (W - cw) / 2, cy = 225
+  ctx.save(); ctx.shadowColor = 'rgba(227,201,142,.45)'; ctx.shadowBlur = 40
+  ctx.drawImage(art, cx, cy, cw, ch); ctx.restore()
+  ctx.strokeStyle = '#C9A35C'; ctx.lineWidth = 3; ctx.strokeRect(cx, cy, cw, ch)
+  const lines = info.body.split('\n')
+  let y = 850
+  lines.forEach((l, i) => {
+    ctx.font = i === 0 ? `800 60px ${zh}` : i === 1 ? `700 36px ${zh}` : `500 32px ${zh}`
+    ctx.fillStyle = i === 0 ? '#F6ECD6' : i === 1 ? '#E3C98E' : '#D9CBB0'
+    for (const w of wrap(ctx, l, W - 220)) { ctx.fillText(w, W / 2, y); y += i === 0 ? 76 : 52 }
+    y += 8
+  })
+  if (info.stat) { ctx.font = `600 28px ${zh}`; ctx.fillStyle = '#B8A98C'; ctx.fillText(info.stat, W / 2, 1190) }
+  ctx.font = '600 28px Cinzel, serif'
+  ctx.fillStyle = '#C9A35C'
+  ctx.fillText(SITE.replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, 1250)
   return new Promise((res) => c.toBlob((b) => res(b!), 'image/png'))
 }
 
