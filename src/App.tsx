@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import Nav from './components/Nav'
+import MusicToggle from './components/MusicToggle'
 import { ProfileProvider, setPending, useProfile } from './lib/profile'
 import { isDemo } from './lib/supabase'
 import { bumpVisit } from './lib/stats'
@@ -37,6 +38,7 @@ function Shell() {
     <div className="app">
       {profile?.banned && <div className="parch" style={{ margin: 12, fontSize: 13 }}>你的帳號因違反社群守則已被停權。</div>}
       <Outlet />
+      <MusicToggle floating />
       <Nav />
     </div>
   )

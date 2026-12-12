@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useProfile } from '../lib/profile'
 import { useStats } from '../lib/stats'
+import MusicToggle from '../components/MusicToggle'
+import { musicWanted, startMusic } from '../lib/music'
 import { CARDS } from '../data/cards'
 import { IconCandle, IconMoon, IconSpark, IconSwap } from '../components/Icons'
 
@@ -19,6 +21,7 @@ export default function Welcome() {
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 16px 0' }}>
         <Link to="/login" style={{ height: 44, display: 'flex', alignItems: 'center', padding: '0 8px', fontSize: 13, color: 'var(--gold-2)' }}>已經入教？登入</Link>
+        <div style={{ display: 'flex', alignItems: 'center' }}><MusicToggle /></div>
         <Link to="/nickname" style={{ height: 44, display: 'flex', alignItems: 'center', padding: '0 8px', fontSize: 13, color: 'var(--soft)' }}>略過</Link>
       </div>
 
@@ -94,7 +97,7 @@ export default function Welcome() {
           ))}
         </div>
         {step < 2
-          ? <button className="btn block" onClick={() => setStep(step + 1)}>繼續</button>
+          ? <button className="btn block" onClick={() => { if (step === 0 && musicWanted()) startMusic(); setStep(step + 1) }}>繼續</button>
           : <Link to="/nickname" className="btn block">取一個教名，入教 ✦</Link>}
         {stats?.visits ? <div className="note" style={{ textAlign: 'center' }}>已與 {stats.visits.toLocaleString()} 人次結下緣分</div> : null}
         <Link to="/login" style={{ fontSize: 14, color: 'var(--gold-2)', padding: '6px 12px' }}>已經是奕教徒了？直接登入</Link>
