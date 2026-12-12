@@ -24,7 +24,9 @@ jobs:
         env:
           VITE_BASE: /ifjiao/
       # 單頁網站：任何網址都回到 index.html
-      - run: cp dist/index.html dist/404.html
+      - run: |
+          cp dist/index.html dist/404.html
+          for r in welcome nickname login privacy terms me miracles wishes blessing candles market; do mkdir -p dist/$r && cp dist/index.html dist/$r/index.html; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

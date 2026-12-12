@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { PageHead } from '../components/Ornaments'
 import { SITE, supabase } from '../lib/supabase'
 import { useProfile } from '../lib/profile'
@@ -46,7 +46,7 @@ export default function Login() {
           )}
           {err && <div style={{ color: '#E8C4C9', fontSize: 13 }}>{err}</div>}
         </section>
-        <p className="note" style={{ textAlign: 'center' }}>入教即表示你同意遵守 if 教的社群守則：<br />善待彼此、不詐騙、不騷擾。</p>
+        <p className="note" style={{ textAlign: 'center' }}>入教即表示你同意 <Link to="/terms">服務條款與社群守則</Link> 和 <Link to="/privacy">隱私權政策</Link>。<br />善待彼此、不詐騙、不騷擾。</p>
       </div>
     </div>
   )

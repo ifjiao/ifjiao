@@ -14,6 +14,7 @@ import Candles from './pages/Candles'
 import Blessing from './pages/Blessing'
 import Market from './pages/Market'
 import Chat from './pages/Chat'
+import { Privacy, Terms } from './pages/Legal'
 
 function Loading() {
   return (
@@ -54,6 +55,8 @@ export default function App() {
           <Route path="/welcome" element={<Welcome />} />
           <Route path="/nickname" element={<Nickname />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
           <Route element={<Shell />}>
             <Route index element={<Home />} />
             <Route path="me" element={<Me />} />
