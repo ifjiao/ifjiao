@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Garland, PageHead } from '../components/Ornaments'
 import { DemoNote } from '../components/Gate'
 import { IconHeart, IconLock } from '../components/Icons'
-import { supabase } from '../lib/supabase'
+import { SITE, supabase } from '../lib/supabase'
 import { useProfile } from '../lib/profile'
 import { useStats } from '../lib/stats'
 
@@ -19,6 +19,8 @@ export default function Wishes() {
   const [busy, setBusy] = useState(false)
   const [thanking, setThanking] = useState<string | null>(null)
   const [thanks, setThanks] = useState('')
+  const [publish, setPublish] = useState(false)
+  const [note, setNote] = useState('')
 
   const load = useCallback(async () => {
     if (!supabase || !profile?.id) return
@@ -35,10 +37,25 @@ export default function Wishes() {
     setBusy(false); setBody(''); load()
   }
 
-  async function fulfill(id: string) {
-    if (!supabase) return
-    await supabase.from('wishes').update({ fulfilled_at: new Date().toISOString(), thanks: thanks.trim() || null }).eq('id', id)
-    setThanking(null); setThanks(''); load(); reload()
+  // 還願；選擇公開的話，同時發一則「心想事成」到奇蹟牆
+  async function fulfill(w: Wish) {
+    if (!supabase || !profile?.id) return
+    const t = thanks.trim()
+    await supabase.from('wishes').update({ fulfilled_at: new Date().toISOString(), thanks: t || null }).eq('id', w.id)
+    if (publish) {
+      const text = `✦ 願望實現了！\n「${w.body}」${t ? `\n${t}` : ''}`.slice(0, 300)
+      await supabase.from('miracles').insert({ user_id: profile.id, category: '心想事成', body: text })
+      setNote('✦ 已還願，並分享到奇蹟牆讓大家沾喜氣')
+    } else setNote('✦ 已還願 +10 奉獻值')
+    setThanking(null); setThanks(''); setPublish(false); load(); reload()
+  }
+
+  async function share(w: Wish) {
+    const text = `我在 if 教許的願望實現了！「${w.body}」你也來許個願吧`
+    try {
+      if (navigator.share) await navigator.share({ title: 'if 教・願望實現', text, url: SITE })
+      else { await navigator.clipboard.writeText(`${text} ${SITE}`); setNote('已複製，可以貼給朋友了') }
+    } catch { /* 取消分享 */ }
   }
 
   const days = (iso: string) => Math.max(1, Math.ceil((Date.now() - new Date(iso).getTime()) / 86400000))
@@ -48,7 +65,7 @@ export default function Wishes() {
       <PageHead kicker="WISHING WELL" title="許願池" />
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', border: '1px dashed var(--gold)', borderRadius: 12, padding: '10px 12px', fontSize: 13, lineHeight: 1.5, color: '#D9CBB0' }}>
         <IconLock color="#E3C98E" />
-        <span>這裡的願望只有你看得到，其他奕教徒都看不到。全站只會累計「實現了幾個」。</span>
+        <span>這裡的願望只有你看得到，其他奕教徒都看不到。實現之後，你可以自己決定要不要公開分享。</span>
       </div>
 
       <form onSubmit={add} className="arch">
@@ -70,6 +87,7 @@ export default function Wishes() {
       </Link>
 
       <DemoNote />
+      {note && <div style={{ fontSize: 13, color: 'var(--gold-2)' }}>{note}</div>}
       {list.length > 0 && <div className="label">✦ 我的願望（{list.length}）</div>}
       {list.map((w) => (
         <div key={w.id} className="parch" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -79,14 +97,21 @@ export default function Wishes() {
           </div>
           <div style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'pre-wrap' }}>{w.body}</div>
           {w.thanks && <div style={{ fontSize: 12, color: 'var(--ink-2)' }}>還願心得：{w.thanks}</div>}
+          {w.fulfilled_at && (
+            <button onClick={() => share(w)} style={{ alignSelf: 'flex-start', height: 36, padding: '0 14px', borderRadius: 18, border: '1px solid var(--ink)', background: 'none', color: 'var(--ink)', fontSize: 13 }}>分享這個好消息給朋友</button>
+          )}
           {!w.fulfilled_at && thanking !== w.id && (
             <button onClick={() => setThanking(w.id)} style={{ alignSelf: 'flex-start', height: 36, padding: '0 14px', borderRadius: 18, border: '1px solid var(--ink)', background: 'none', color: 'var(--ink)', fontSize: 13 }}>實現了！回來還願</button>
           )}
           {thanking === w.id && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <label htmlFor={`t-${w.id}`} style={{ fontSize: 12 }}>想說聲謝謝嗎？（可不填，只有你看得到）</label>
+              <label htmlFor={`t-${w.id}`} style={{ fontSize: 12 }}>想說聲謝謝嗎？（可不填）</label>
               <textarea id={`t-${w.id}`} className="field" rows={2} maxLength={300} value={thanks} onChange={(e) => setThanks(e.target.value)} />
-              <button className="btn" style={{ background: 'var(--ink)', color: 'var(--gold-2)' }} onClick={() => fulfill(w.id)}>還願 +10 奉獻值</button>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, lineHeight: 1.5, cursor: 'pointer' }}>
+                <input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} style={{ width: 20, height: 20, flexShrink: 0, accentColor: '#2B2140' }} />
+                <span>公開這個願望和還願心得，分享到奇蹟牆讓大家沾喜氣（不勾就只有你看得到）</span>
+              </label>
+              <button className="btn" style={{ background: 'var(--ink)', color: 'var(--gold-2)' }} onClick={() => fulfill(w)}>{publish ? '還願並公開分享 +10 奉獻值' : '還願 +10 奉獻值'}</button>
             </div>
           )}
         </div>
