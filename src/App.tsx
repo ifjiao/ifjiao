@@ -17,6 +17,9 @@ import Market from './pages/Market'
 import Chat from './pages/Chat'
 import { Privacy, Terms } from './pages/Legal'
 
+// 一載入就算一次緣分（要在各頁讀統計之前）
+bumpVisit()
+
 function Loading() {
   return (
     <div className="app" style={{ alignItems: 'center', justifyContent: 'center' }}>
@@ -44,7 +47,6 @@ function useInviteParam() {
   useEffect(() => {
     const inv = new URLSearchParams(location.search).get('invite')
     if (inv) setPending({ invite: inv })
-    bumpVisit()
   }, [])
 }
 
