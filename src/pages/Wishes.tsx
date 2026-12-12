@@ -1,0 +1,103 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Garland, PageHead } from '../components/Ornaments'
+import { DemoNote } from '../components/Gate'
+import { IconHeart, IconLock } from '../components/Icons'
+import { supabase } from '../lib/supabase'
+import { useProfile } from '../lib/profile'
+import { useStats } from '../lib/stats'
+
+const CATS = ['工作', '財運', '感情', '健康', '小確幸']
+type Wish = { id: string; category: string; body: string; fulfilled_at: string | null; thanks: string | null; created_at: string }
+
+export default function Wishes() {
+  const { profile, reload } = useProfile()
+  const stats = useStats()
+  const [list, setList] = useState<Wish[]>([])
+  const [body, setBody] = useState('')
+  const [cat, setCat] = useState('工作')
+  const [busy, setBusy] = useState(false)
+  const [thanking, setThanking] = useState<string | null>(null)
+  const [thanks, setThanks] = useState('')
+
+  const load = useCallback(async () => {
+    if (!supabase || !profile?.id) return
+    const { data } = await supabase.from('wishes').select('*').eq('user_id', profile.id).order('created_at', { ascending: false })
+    setList((data as Wish[]) ?? [])
+  }, [profile?.id])
+  useEffect(() => { load() }, [load])
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault()
+    if (!supabase || !profile?.id || !body.trim()) return
+    setBusy(true)
+    await supabase.from('wishes').insert({ user_id: profile.id, category: cat, body: body.trim() })
+    setBusy(false); setBody(''); load()
+  }
+
+  async function fulfill(id: string) {
+    if (!supabase) return
+    await supabase.from('wishes').update({ fulfilled_at: new Date().toISOString(), thanks: thanks.trim() || null }).eq('id', id)
+    setThanking(null); setThanks(''); load(); reload()
+  }
+
+  const days = (iso: string) => Math.max(1, Math.ceil((Date.now() - new Date(iso).getTime()) / 86400000))
+
+  return (
+    <div className="page">
+      <PageHead kicker="WISHING WELL" title="許願池" />
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', border: '1px dashed var(--gold)', borderRadius: 12, padding: '10px 12px', fontSize: 13, lineHeight: 1.5, color: '#D9CBB0' }}>
+        <IconLock color="#E3C98E" />
+        <span>這裡的願望只有你看得到，其他奕教徒都看不到。全站只會累計「實現了幾個」。</span>
+      </div>
+
+      <form onSubmit={add} className="arch">
+        <Garland />
+        <div className="inner" style={{ paddingTop: 34 }}>
+          <label htmlFor="wish" style={{ fontSize: 15, fontWeight: 700, letterSpacing: 2, color: 'var(--gold-2)' }}>寫下你的願望</label>
+          <textarea id="wish" className="field" rows={3} maxLength={500} value={body} onChange={(e) => setBody(e.target.value)} placeholder="說得越具體，宇宙越好接單。" />
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+            {CATS.map((c) => <button type="button" key={c} className={'chip' + (c === cat ? ' on' : '')} onClick={() => setCat(c)}>{c}</button>)}
+          </div>
+          <button className="btn block" disabled={busy || !body.trim() || !supabase}>投入許願池</button>
+        </div>
+      </form>
+
+      <Link to="/blessing" style={{ display: 'flex', alignItems: 'center', gap: 12, border: '1px solid var(--gold)', borderRadius: 14, background: '#2E2450', padding: '12px 14px', color: 'var(--text)' }}>
+        <IconHeart size={26} />
+        <span style={{ flex: 1, fontSize: 13, lineHeight: 1.5 }}><b style={{ color: 'var(--gold-2)' }}>急需好運？開啟強力祈福</b><br />請線上的奕教徒一起幫你集氣</span>
+        <span style={{ fontSize: 18, color: 'var(--gold-2)' }}>›</span>
+      </Link>
+
+      <DemoNote />
+      {list.length > 0 && <div className="label">✦ 我的願望（{list.length}）</div>}
+      {list.map((w) => (
+        <div key={w.id} className="parch" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--ink-2)' }}>
+            <span>{w.category}・{w.fulfilled_at ? '已還願' : `許願第 ${days(w.created_at)} 天`}</span>
+            <span style={{ color: w.fulfilled_at ? '#3F6B3A' : '#8A6A2F', fontWeight: 700 }}>{w.fulfilled_at ? '✓ 已實現' : '等待中'}</span>
+          </div>
+          <div style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'pre-wrap' }}>{w.body}</div>
+          {w.thanks && <div style={{ fontSize: 12, color: 'var(--ink-2)' }}>還願心得：{w.thanks}</div>}
+          {!w.fulfilled_at && thanking !== w.id && (
+            <button onClick={() => setThanking(w.id)} style={{ alignSelf: 'flex-start', height: 36, padding: '0 14px', borderRadius: 18, border: '1px solid var(--ink)', background: 'none', color: 'var(--ink)', fontSize: 13 }}>實現了！回來還願</button>
+          )}
+          {thanking === w.id && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <label htmlFor={`t-${w.id}`} style={{ fontSize: 12 }}>想說聲謝謝嗎？（可不填，只有你看得到）</label>
+              <textarea id={`t-${w.id}`} className="field" rows={2} maxLength={300} value={thanks} onChange={(e) => setThanks(e.target.value)} />
+              <button className="btn" style={{ background: 'var(--ink)', color: 'var(--gold-2)' }} onClick={() => fulfill(w.id)}>還願 +10 奉獻值</button>
+            </div>
+          )}
+        </div>
+      ))}
+
+      {stats && (
+        <section className="stats" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+          <div className="stat"><b>{stats.wishes_fulfilled_month}</b><span>本月全站願望實現</span></div>
+          <div className="stat"><b>{stats.thanks_month}</b><span>本月還願回饋</span></div>
+        </section>
+      )}
+    </div>
+  )
+}

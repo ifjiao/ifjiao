@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageHead } from '../components/Ornaments'
 import { IconLock } from '../components/Icons'
@@ -5,12 +6,22 @@ import { CARDS, TITLES, levelFor } from '../data/cards'
 import { useProfile } from '../lib/profile'
 
 export default function Me() {
-  const { profile } = useProfile()
+  const { profile, signOut } = useProfile()
   const points = profile?.points ?? 0
   const { cur, next } = levelFor(points)
   const unlocked = new Set(profile?.unlocked ?? [1])
   const shown = TITLES.find((t) => t.lv === profile?.titleLv) ?? cur
   const pct = next ? Math.round(((points - cur.need) / (next.need - cur.need)) * 100) : 100
+  const [copied, setCopied] = useState(false)
+
+  async function invite() {
+    const url = `${location.origin}/welcome?invite=${profile?.id ?? ''}`
+    const text = `我在 if 教收集每天的小奇蹟，你也來入教吧！`
+    try {
+      if (navigator.share) await navigator.share({ title: 'if 教入教邀請', text, url })
+      else { await navigator.clipboard.writeText(`${text} ${url}`); setCopied(true) }
+    } catch { /* 取消分享 */ }
+  }
 
   return (
     <div className="page">
@@ -24,6 +35,14 @@ export default function Me() {
         </div>
         <div className="note">奉獻值 {points}{next ? ` / ${next.need}・下一級「${next.name}」` : '・已達最高位階'}</div>
         <Link to="/nickname" className="btn ghost" style={{ height: 40 }}>修改教名與頭銜</Link>
+        <button onClick={() => signOut()} style={{ background: 'none', border: 0, color: 'var(--soft)', fontSize: 13, height: 36 }}>登出</button>
+      </section>
+
+      <section className="panel" style={{ border: '1px solid var(--gold)' }}>
+        <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--gold-2)' }}>傳教・好運渲染力</div>
+        <div className="note">朋友用你的邀請連結入教，你們兩個都 +10 奉獻值，並結成羈絆。</div>
+        <button className="btn block" onClick={invite}>分享我的入教邀請 ✦</button>
+        {copied && <div style={{ fontSize: 13, color: 'var(--gold-2)' }}>邀請連結已複製，可以貼給朋友了</div>}
       </section>
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

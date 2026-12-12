@@ -4,6 +4,8 @@ import { CardBack, Divider, Garland } from '../components/Ornaments'
 import { IconCandle, IconMoon, IconSpark, IconSwap } from '../components/Icons'
 import { cardById, drawCard, TITLES } from '../data/cards'
 import { todayTaipei, useProfile } from '../lib/profile'
+import { useStats } from '../lib/stats'
+import { IconHeart } from '../components/Icons'
 
 export default function Home() {
   const { profile, update } = useProfile()
@@ -11,6 +13,7 @@ export default function Home() {
   const drawnToday = profile?.lastDraw?.date === today ? cardById(profile.lastDraw.cardId) : null
   const [phase, setPhase] = useState<'idle' | 'shaking' | 'done'>(drawnToday ? 'done' : 'idle')
   const card = drawnToday
+  const stats = useStats()
   const title = TITLES.find((t) => t.lv === (profile?.titleLv ?? 1))!
 
   function draw() {
@@ -78,6 +81,23 @@ export default function Home() {
           )}
         </div>
       </section>
+
+      {stats && (
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="label">✦ 奕教徒一起見證</div>
+          <div className="stats">
+            <div className="stat"><b>{stats.miracles_today}</b><span>今日奇蹟</span></div>
+            <div className="stat"><b>{stats.wishes_fulfilled_month}</b><span>本月願望實現</span></div>
+            <div className="stat"><b>{stats.candles_lit}</b><span>此刻燈火</span></div>
+          </div>
+        </section>
+      )}
+
+      <Link to="/blessing" style={{ display: 'flex', alignItems: 'center', gap: 12, border: '1px solid var(--gold)', borderRadius: 14, background: '#2E2450', padding: '12px 14px', color: 'var(--text)' }}>
+        <IconHeart size={26} />
+        <span style={{ flex: 1, fontSize: 13, lineHeight: 1.5 }}><b style={{ color: 'var(--gold-2)' }}>強力祈福</b><br />看看誰需要大家幫忙集氣</span>
+        <span style={{ fontSize: 13, color: 'var(--gold-2)' }}>去集氣 ›</span>
+      </Link>
 
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
         {[
