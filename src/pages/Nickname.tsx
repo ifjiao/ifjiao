@@ -3,24 +3,30 @@ import { useNavigate } from 'react-router-dom'
 import { Garland } from '../components/Ornaments'
 import { IconDice } from '../components/Icons'
 import { TITLES, levelFor } from '../data/cards'
-import { randomNickname, useProfile } from '../lib/profile'
+import { getPending, randomNickname, setPending, useProfile } from '../lib/profile'
+import { supabase } from '../lib/supabase'
 
 export default function Nickname() {
-  const { profile, setProfile, update } = useProfile()
+  const { profile, session, createProfile, update } = useProfile()
   const nav = useNavigate()
-  const [name, setName] = useState(profile?.nickname ?? randomNickname())
+  const [name, setName] = useState(profile?.nickname ?? getPending()?.nickname || randomNickname())
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
   const [rolls, setRolls] = useState(0)
   const points = profile?.points ?? 0
   const maxLv = levelFor(points).cur.lv
-  const [titleLv, setTitleLv] = useState(profile?.titleLv ?? 1)
+  const [titleLv, setTitleLv] = useState(profile?.titleLv ?? getPending()?.titleLv ?? 1)
   const title = TITLES.find((t) => t.lv === titleLv)!
   const clean = name.trim()
 
-  function save() {
-    if (!clean) return
-    if (profile) update({ nickname: clean, titleLv })
-    else setProfile({ nickname: clean, titleLv, points: 0, unlocked: [1] })
-    nav('/')
+  async function save() {
+    if (!clean || busy) return
+    setBusy(true); setErr('')
+    if (profile) { await update({ nickname: clean, titleLv }); nav('/'); return }
+    if (supabase && !session) { setPending({ nickname: clean, titleLv }); nav('/login'); return }
+    const e = await createProfile(clean, titleLv)
+    setBusy(false)
+    if (e) setErr(e); else nav('/')
   }
 
   return (
@@ -68,7 +74,8 @@ export default function Nickname() {
         </section>
 
         <div style={{ flex: 1 }} />
-        <button className="btn block" disabled={!clean} onClick={save}>{profile ? '儲存' : '用這個教名入教 ✦'}</button>
+        {err && <div style={{ color: '#E8C4C9', fontSize: 13, textAlign: 'center' }}>{err}</div>}
+        <button className="btn block" disabled={!clean || busy} onClick={save}>{profile ? '儲存' : '用這個教名入教 ✦'}</button>
       </div>
     </div>
   )
