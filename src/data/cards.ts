@@ -47,9 +47,16 @@ export const CARDS: OracleCard[] = [
 
 export const cardById = (id: number) => CARDS.find((c) => c.id === id)!
 
+/** 真正的隨機數（用瀏覽器的加密亂數，比 Math.random 更均勻） */
+export function rand() {
+  const a = new Uint32Array(1)
+  crypto.getRandomValues(a)
+  return a[0] / 2 ** 32
+}
+
 export function drawCard(): OracleCard {
   const total = CARDS.reduce((s, c) => s + c.weight, 0)
-  let r = Math.random() * total
+  let r = rand() * total
   for (const c of CARDS) {
     r -= c.weight
     if (r < 0) return c
