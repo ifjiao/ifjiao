@@ -278,6 +278,9 @@ create policy "出價" on public.trade_offers for insert with check (
   and not exists (select 1 from public.blocks b where (b.blocker = auth.uid() and b.blocked = (select t.user_id from public.trades t where t.id = trade_id))
                                                  or (b.blocked = auth.uid() and b.blocker = (select t.user_id from public.trades t where t.id = trade_id))));
 
+create policy "發布者回覆出價" on public.trade_offers for update using (
+  auth.uid() = (select t.user_id from public.trades t where t.id = trade_id));
+
 create table public.chats (
   id uuid primary key default gen_random_uuid(),
   trade_id uuid not null references public.trades on delete cascade,
@@ -301,6 +304,7 @@ begin
   select * into o from trade_offers where id = oid;
   select * into t from trades where id = o.trade_id;
   if t.user_id <> auth.uid() then raise exception '只有發布者可以同意'; end if;
+  if t.status <> '開放中' or o.status <> '待回覆' then raise exception '這筆交換已經不能同意了'; end if;
   if days < 1 or days > 92 then raise exception '期限必須在 1 天到 3 個月之間'; end if;
   update trade_offers set status = case when id = oid then '已同意' else status end where trade_id = t.id;
   update trades set status = '交換中' where id = t.id;

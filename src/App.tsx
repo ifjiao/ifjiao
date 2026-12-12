@@ -8,11 +8,12 @@ import Nickname from './pages/Nickname'
 import Login from './pages/Login'
 import Home from './pages/Home'
 import Me from './pages/Me'
-import Soon from './pages/Soon'
 import Miracles from './pages/Miracles'
 import Wishes from './pages/Wishes'
 import Candles from './pages/Candles'
 import Blessing from './pages/Blessing'
+import Market from './pages/Market'
+import Chat from './pages/Chat'
 
 function Loading() {
   return (
@@ -60,7 +61,8 @@ export default function App() {
             <Route path="wishes" element={<Wishes />} />
             <Route path="blessing" element={<Blessing />} />
             <Route path="candles" element={<Candles />} />
-            <Route path="market" element={<Soon kicker="BARTER BAZAAR" title="以物易物市集" sub="不用錢，用你會的換你要的" />} />
+            <Route path="market" element={<Market />} />
+            <Route path="chat/:id" element={<Chat />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
