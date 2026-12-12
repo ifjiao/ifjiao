@@ -9,7 +9,7 @@ import { supabase } from '../lib/supabase'
 export default function Nickname() {
   const { profile, session, createProfile, update } = useProfile()
   const nav = useNavigate()
-  const [name, setName] = useState(profile?.nickname ?? getPending()?.nickname || randomNickname())
+  const [name, setName] = useState(profile?.nickname ?? (getPending()?.nickname || randomNickname()))
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [rolls, setRolls] = useState(0)
