@@ -32,7 +32,7 @@ export function todayTaipei() {
 }
 
 /** 入教前先暫存教名與頭銜，登入回來後建立帳號資料 */
-export type Pending = { nickname: string; titleLv: number; invite?: string }
+export type Pending = { nickname: string; titleLv: number; invite?: string; newsletter?: boolean }
 export const setPending = (p: Partial<Pending>) => writeLocal(PENDING, { ...readLocal<Pending>(PENDING), ...p })
 export const getPending = () => readLocal<Pending>(PENDING)
 
@@ -99,6 +99,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     if (error) return '教名儲存失敗，請再試一次'
     const pend = getPending()
     if (pend?.invite) await supabase.rpc('claim_invite', { inviter: pend.invite })
+    if (pend?.newsletter) await supabase.rpc('set_newsletter', { p_on: true, p_source: 'join' })
     writeLocal(PENDING, null)
     await load(session)
     return null

@@ -13,6 +13,7 @@ export default function Nickname() {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [rolls, setRolls] = useState(0)
+  const [news, setNews] = useState(getPending()?.newsletter ?? false)
   const points = profile?.points ?? 0
   const maxLv = levelFor(points).cur.lv
   const [titleLv, setTitleLv] = useState(profile?.titleLv ?? getPending()?.titleLv ?? 1)
@@ -23,7 +24,8 @@ export default function Nickname() {
     if (!clean || busy) return
     setBusy(true); setErr('')
     if (profile) { await update({ nickname: clean, titleLv }); nav('/'); return }
-    if (supabase && !session) { setPending({ nickname: clean, titleLv }); nav('/login'); return }
+    if (supabase && !session) { setPending({ nickname: clean, titleLv, newsletter: news }); nav('/login'); return }
+    setPending({ newsletter: news })
     const e = await createProfile(clean, titleLv)
     setBusy(false)
     if (e) setErr(e); else nav('/')
@@ -74,6 +76,12 @@ export default function Nickname() {
         </section>
 
         <div style={{ flex: 1 }} />
+        {!profile && (
+          <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, lineHeight: 1.6, color: '#D9CBB0', cursor: 'pointer' }}>
+            <input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} style={{ width: 20, height: 20, marginTop: 1, accentColor: '#C9A35C', flexShrink: 0 }} />
+            <span>我想收到 if 教電子報：新圖卡、節日限定燈和活動消息。（不勾也能入教，之後可以在「我的」頁面隨時取消或訂閱）</span>
+          </label>
+        )}
         {err && <div style={{ color: '#E8C4C9', fontSize: 13, textAlign: 'center' }}>{err}</div>}
         <button className="btn block" disabled={!clean || busy} onClick={save}>{profile ? '儲存' : '用這個教名入教 ✦'}</button>
       </div>

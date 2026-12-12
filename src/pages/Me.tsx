@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageHead } from '../components/Ornaments'
 import { IconLock } from '../components/Icons'
 import { CARDS, TITLES, levelFor } from '../data/cards'
 import { useProfile } from '../lib/profile'
-import { SITE } from '../lib/supabase'
+import { SITE, supabase } from '../lib/supabase'
 
 export default function Me() {
   const { profile, signOut } = useProfile()
@@ -39,6 +39,8 @@ export default function Me() {
         <button onClick={() => signOut()} style={{ background: 'none', border: 0, color: 'var(--soft)', fontSize: 13, height: 36 }}>登出</button>
       </section>
 
+      <Newsletter />
+
       <section className="panel" style={{ border: '1px solid var(--gold)' }}>
         <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--gold-2)' }}>傳教・好運渲染力</div>
         <div className="note">朋友用你的邀請連結入教，你們兩個都 +10 奉獻值，並結成羈絆。</div>
@@ -66,5 +68,33 @@ export default function Me() {
         </div>
       </section>
     </div>
+  )
+}
+
+/** 電子報訂閱開關（需本人主動同意，可隨時取消） */
+function Newsletter() {
+  const { session } = useProfile()
+  const [on, setOn] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (!supabase || !session) return
+    supabase.from('newsletter_subs').select('subscribed').eq('user_id', session.user.id).maybeSingle()
+      .then(({ data }) => setOn(!!data?.subscribed))
+  }, [session])
+  if (!supabase || on === null) return null
+  async function toggle() {
+    setBusy(true)
+    const { error } = await supabase!.rpc('set_newsletter', { p_on: !on, p_source: 'me' })
+    if (!error) setOn(!on)
+    setBusy(false)
+  }
+  return (
+    <section className="panel" style={{ border: '1px solid var(--gold)' }}>
+      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--gold-2)' }}>if 教電子報</div>
+      <div className="note">新圖卡、節日限定燈和活動消息，會寄到你登入用的 Email：{session?.user.email}。不會轉給任何人，隨時可以取消。</div>
+      <button className={on ? 'btn ghost block' : 'btn block'} disabled={busy} onClick={toggle}>
+        {on ? '已訂閱・點這裡取消' : '訂閱電子報 ✉'}
+      </button>
+    </section>
   )
 }
