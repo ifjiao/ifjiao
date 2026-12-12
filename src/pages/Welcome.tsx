@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
+import { useProfile } from '../lib/profile'
 import { CARDS } from '../data/cards'
 import { IconCandle, IconMoon, IconSpark, IconSwap } from '../components/Icons'
 
@@ -7,12 +8,15 @@ const STARS = [[40, 70, 0], [320, 110, .6], [90, 300, 1], [350, 380, .3], [24, 5
 
 export default function Welcome() {
   const [step, setStep] = useState(0)
+  const { ready, session, profile } = useProfile()
+  if (ready && session && profile) return <Navigate to="/" replace />
   return (
     <div className="app" style={{ overflow: 'hidden' }}>
       <div className="stars" aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
         {STARS.map(([x, y, d], i) => <span key={i} style={{ left: x, top: y, animationDelay: `${d}s` }} />)}
       </div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '14px 16px 0' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 16px 0' }}>
+        <Link to="/login" style={{ height: 44, display: 'flex', alignItems: 'center', padding: '0 8px', fontSize: 13, color: 'var(--gold-2)' }}>已經入教？登入</Link>
         <Link to="/nickname" style={{ height: 44, display: 'flex', alignItems: 'center', padding: '0 8px', fontSize: 13, color: 'var(--soft)' }}>略過</Link>
       </div>
 
@@ -90,6 +94,7 @@ export default function Welcome() {
         {step < 2
           ? <button className="btn block" onClick={() => setStep(step + 1)}>繼續</button>
           : <Link to="/nickname" className="btn block">取一個教名，入教 ✦</Link>}
+        <Link to="/login" style={{ fontSize: 14, color: 'var(--gold-2)', padding: '6px 12px' }}>已經是奕教徒了？直接登入</Link>
       </footer>
     </div>
   )
