@@ -21,7 +21,7 @@ export default function Miracles() {
 
   const load = useCallback(async () => {
     if (!supabase) return
-    let q = supabase.from('miracles').select('id,user_id,category,body,is_system,created_at,profiles(nickname,title_lv),miracle_cheers(user_id)')
+    let q = supabase.from('miracles').select('id,user_id,category,body,is_system,created_at,profiles!user_id(nickname,title_lv),miracle_cheers(user_id)')
       .order('created_at', { ascending: false }).limit(50)
     if (filter !== '全部') q = q.eq('category', filter)
     const { data } = await q

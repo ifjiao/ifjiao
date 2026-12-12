@@ -29,7 +29,7 @@ export default function Blessing() {
 
   const load = useCallback(async () => {
     if (!supabase) return
-    const { data } = await supabase.from('blessings').select('id,user_id,public_line,expires_at,profiles(nickname,title_lv),blessing_cheers(user_id)')
+    const { data } = await supabase.from('blessings').select('id,user_id,public_line,expires_at,profiles!user_id(nickname,title_lv),blessing_cheers(user_id)')
       .gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(30)
     setList((data as unknown as B[]) ?? [])
   }, [])
@@ -95,7 +95,7 @@ export default function Blessing() {
         <div style={{ fontSize: 13, color: 'var(--gold-2)', fontWeight: 700 }}>怎麼累積奉獻值</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '4px 12px', fontSize: 12, color: '#D9CBB0', lineHeight: 1.7 }}>
           <span>幫人集氣 +1</span><span>分享奇蹟 +2</span><span>點一盞燈 +5</span><span>登記善行 +5</span>
-          <span>還願 +10</span><span>完成以物易物 +10</span><span>傳教成功 +10</span>
+          <span>還願 +10</span><span>完成以物易物 +10</span><span>傳教成功 +10</span><span>表揚善行／被表揚 +1</span>
         </div>
       </section>
     </div>

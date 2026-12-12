@@ -4,12 +4,15 @@ import { DemoNote, MuteNote } from '../components/Gate'
 import { supabase } from '../lib/supabase'
 import { canSpeak, useProfile } from '../lib/profile'
 import { useStats } from '../lib/stats'
+import { timeAgo, titleName } from '../lib/util'
+import { IconHeart } from '../components/Icons'
 
+type Deed = { id: string; user_id: string; kind: string; note: string | null; amount: number | null; created_at: string; profiles: { nickname: string; title_lv: number } | null; deed_cheers: { user_id: string }[] }
 type Candle = { id: string; user_id: string; kind: string; lit_at: string; burns_until: string; profiles: { nickname: string } | null }
 const KINDS = [
-  { kind: '小燭', life: '燃 24 小時' },
-  { kind: '祈願燭', life: '燃 7 天' },
-  { kind: '長明燈', life: '燃 30 天' },
+  { kind: '小燭', life: '燃 24 小時', price: 0 },
+  { kind: '祈願燭', life: '燃 7 天', price: 30 },
+  { kind: '長明燈', life: '燃 30 天', price: 60 },
 ]
 const DEEDS = ['捐款', '捐血', '志工', '助人', '其他'] as const
 
@@ -44,15 +47,64 @@ export default function Candles() {
   const [deed, setDeed] = useState<string>('捐血')
   const [note, setNote] = useState('')
   const [amount, setAmount] = useState('')
+  const [agreed, setAgreed] = useState(false)
+  const [isPublic, setIsPublic] = useState(true)
+  const [deeds, setDeeds] = useState<Deed[]>([])
+  const [paying, setPaying] = useState(false)
+  const [prices, setPrices] = useState<Record<string, number>>({})
+  const orderNo = new URLSearchParams(location.search).get('order')
+
+  // 價格以資料庫為準
+  useEffect(() => {
+    if (!supabase) return
+    supabase.from('candle_prices').select('kind,price').then(({ data }) => {
+      if (data) setPrices(Object.fromEntries(data.map((r) => [r.kind, r.price])))
+    })
+  }, [])
+
+  // 從綠界付款頁回來：等付款結果通知
+  useEffect(() => {
+    if (!supabase || !orderNo) return
+    let tries = 0
+    setMsg('正在確認付款結果…')
+    const t = setInterval(async () => {
+      tries++
+      const { data } = await supabase!.from('candle_orders').select('status,kind').eq('trade_no', orderNo).maybeSingle()
+      if (data?.status === '已付款') { clearInterval(t); setMsg(`✦ 付款完成，你的${data.kind}已經亮在殿裡了 +5 奉獻值`); load(); reload() }
+      else if (data?.status === '付款失敗') { clearInterval(t); setMsg('付款沒有成功，燈還沒點亮。可以再試一次。') }
+      else if (tries > 20) { clearInterval(t); setMsg('還沒收到付款結果。如果你選的是 ATM 或超商代碼，繳費完成後燈就會自動亮起。') }
+    }, 3000)
+    return () => clearInterval(t)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderNo])
 
   const load = useCallback(async () => {
     if (!supabase) return
-    const { data } = await supabase.from('candles').select('id,user_id,kind,lit_at,burns_until,profiles(nickname)')
+    const { data } = await supabase.from('candles').select('id,user_id,kind,lit_at,burns_until,profiles!user_id(nickname)')
       .gt('burns_until', new Date().toISOString()).order('lit_at', { ascending: false }).limit(60)
     setCandles((data as unknown as Candle[]) ?? [])
   }, [])
 
-  useEffect(() => { load() }, [load])
+  const loadDeeds = useCallback(async () => {
+    if (!supabase) return
+    const { data } = await supabase.from('good_deeds').select('id,user_id,kind,note,amount,created_at,profiles!user_id(nickname,title_lv),deed_cheers(user_id)')
+      .eq('is_public', true).order('created_at', { ascending: false }).limit(30)
+    setDeeds((data as unknown as Deed[]) ?? [])
+  }, [])
+
+  useEffect(() => { load(); loadDeeds() }, [load, loadDeeds])
+  useEffect(() => {
+    if (!supabase) return
+    const ch = supabase.channel('deeds').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'deed_cheers' }, () => loadDeeds()).subscribe()
+    return () => { supabase!.removeChannel(ch) }
+  }, [loadDeeds])
+
+  async function cheerDeed(d: Deed) {
+    if (!supabase || !profile?.id || d.user_id === profile.id || d.deed_cheers.some((c) => c.user_id === profile.id)) return
+    setDeeds((ds) => ds.map((x) => (x.id === d.id ? { ...x, deed_cheers: [...x.deed_cheers, { user_id: profile.id! }] } : x)))
+    await supabase.from('deed_cheers').insert({ deed_id: d.id, user_id: profile.id })
+    reload()
+  }
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t) }, [])
   useEffect(() => {
     if (!supabase) return
@@ -60,26 +112,41 @@ export default function Candles() {
     return () => { supabase!.removeChannel(ch) }
   }, [load])
 
-  const mine = candles.filter((c) => c.user_id === profile?.id).length
+  const priceOf = (k: string) => prices[k] ?? KINDS.find((x) => x.kind === k)!.price
+
+  // 建立訂單 → 送到綠界付款頁
+  const isFree = priceOf(kind) === 0
 
   async function light() {
-    if (!supabase || !profile?.id) return
+    if (!supabase || !profile?.id || paying) return
     setMsg('')
-    // burns_until 由資料庫依燈的種類計算
-    const { error } = await supabase.from('candles').insert({ user_id: profile.id, kind, burns_until: new Date().toISOString() })
-    if (error) { setMsg('同時最多只能點 3 盞燈喔'); return }
-    setMsg('✦ 你的燈已經亮在殿裡了 +5 奉獻值'); load(); reload()
+    if (isFree) {
+      // 免費小燭：直接點亮（每人同時一盞，由資料庫把關）
+      const { error } = await supabase.from('candles').insert({ user_id: profile.id, kind, burns_until: new Date().toISOString() })
+      if (error) { setMsg('你已經有一盞小燭亮著了，等它燃盡再點，或改點祈願燭、長明燈'); return }
+      setMsg('✦ 你的小燭已經亮在殿裡了 +5 奉獻值'); load(); reload(); return
+    }
+    if (!agreed) return
+    setPaying(true)
+    const { data, error } = await supabase.functions.invoke('ecpay-checkout', { body: { kind, agreed } })
+    if (error || !data?.action) { setPaying(false); setMsg(data?.error ?? '暫時無法建立訂單，請稍後再試'); return }
+    const form = document.createElement('form')
+    form.method = 'POST'; form.action = data.action
+    for (const [k, v] of Object.entries(data.fields as Record<string, string>)) {
+      const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; form.appendChild(i)
+    }
+    document.body.appendChild(form); form.submit()
   }
 
   async function addDeed(e: React.FormEvent) {
     e.preventDefault()
     if (!supabase || !profile?.id) return
     const { error } = await supabase.from('good_deeds').insert({
-      user_id: profile.id, kind: deed, note: note.trim() || null,
+      user_id: profile.id, kind: deed, note: note.trim() || null, is_public: isPublic,
       amount: deed === '捐款' && amount ? Math.max(0, parseInt(amount, 10) || 0) : null,
     })
     if (error) { setMsg('登記失敗，請再試一次'); return }
-    setNote(''); setAmount(''); setMsg('✦ 已登記善行 +5 奉獻值'); reload()
+    setNote(''); setAmount(''); setMsg(isPublic ? '✦ 已登記並公開善行 +5 奉獻值，大家可以為你按愛心了' : '✦ 已登記善行 +5 奉獻值（只有你看得到）'); reload(); loadDeeds()
   }
 
   return (
@@ -108,14 +175,18 @@ export default function Candles() {
           {KINDS.map((k) => (
             <button key={k.kind} onClick={() => setKind(k.kind)}
               style={{ minHeight: 70, borderRadius: 12, border: k.kind === kind ? '2px solid var(--gold)' : '1px solid var(--line)', background: k.kind === kind ? '#2E2450' : 'none', color: '#D9CBB0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-              <b style={{ fontSize: 14, color: k.kind === kind ? 'var(--gold-2)' : 'var(--text)' }}>{k.kind}</b><span style={{ fontSize: 11 }}>{k.life}</span>
+              <b style={{ fontSize: 14, color: k.kind === kind ? 'var(--gold-2)' : 'var(--text)' }}>{k.kind}</b><span style={{ fontSize: 11 }}>{k.life}</span><span className="en" style={{ fontSize: 13, color: 'var(--gold-2)' }}>{priceOf(k.kind) === 0 ? '免費' : `NT$ ${priceOf(k.kind)}`}</span>
             </button>
           ))}
         </div>
-        <button className="btn block" onClick={light} disabled={!supabase || !canSpeak(profile) || mine >= 3}>
-          {mine >= 3 ? '你已點了 3 盞燈' : '點亮我的燈 +5 奉獻值'}
+        {!isFree && <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 12, lineHeight: 1.6, color: '#D9CBB0', cursor: 'pointer' }}>
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2, flexShrink: 0, accentColor: '#C9A35C' }} />
+          <span>我了解點燈屬於線上數位服務，付款完成後燈會立即點亮、開始燃燒，因此同意不適用七天解除權（不退費）。詳見<a href={`${import.meta.env.BASE_URL}terms`}>服務條款</a>。</span>
+        </label>}
+        <button className="btn block" onClick={light} disabled={!supabase || !canSpeak(profile) || (!isFree && !agreed) || paying}>
+          {paying ? '前往付款中…' : isFree ? '免費點亮小燭 +5 奉獻值' : `付款 NT$ ${priceOf(kind)}，點亮${kind}`}
         </button>
-        <div className="note">目前點燈免費，每人同時最多 3 盞。</div>
+        <div className="note">付款由綠界科技處理，可用信用卡、Apple Pay、ATM 轉帳或超商代碼。if 教不會取得你的卡號。點燈收入用來維持 if 教的運作。</div>
         {msg && <div style={{ fontSize: 13, color: 'var(--gold-2)' }}>{msg}</div>}
       </section>
 
@@ -133,8 +204,33 @@ export default function Candles() {
         )}
         <label htmlFor="deednote" className="label">做了什麼（選填）</label>
         <input id="deednote" className="field" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder="例如：幫鄰居顧貓三天" />
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button type="button" className={'chip' + (isPublic ? ' on' : '')} onClick={() => setIsPublic(true)}>公開，讓大家表揚</button>
+          <button type="button" className={'chip' + (!isPublic ? ' on' : '')} onClick={() => setIsPublic(false)}>只有我看得到</button>
+        </div>
         <button className="btn ghost block" disabled={!supabase || !canSpeak(profile)}>登記善行 +5 奉獻值</button>
       </form>
+
+      <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="label">✦ 善行榜・為他們按愛心表揚</div>
+        {supabase && deeds.length === 0 && <div className="note">還沒有公開的善行，成為第一個吧。</div>}
+        {deeds.map((d) => {
+          const done = !!profile?.id && d.deed_cheers.some((c) => c.user_id === profile.id)
+          const own = d.user_id === profile?.id
+          return (
+            <article key={d.id} className="panel" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}><span className="badge">{titleName(d.profiles?.title_lv)}</span> {d.profiles?.nickname}・{timeAgo(d.created_at)}</div>
+                <div style={{ fontSize: 15, lineHeight: 1.6 }}><b style={{ color: 'var(--gold-2)' }}>{d.kind}</b>{d.kind === '捐款' && d.amount ? ` NT$ ${d.amount.toLocaleString()}` : ''}{d.note ? `・${d.note}` : ''}</div>
+              </div>
+              <button onClick={() => cheerDeed(d)} disabled={done || own} aria-label="按愛心表揚"
+                style={{ flexShrink: 0, minWidth: 64, height: 44, borderRadius: 22, border: '1px solid var(--gold)', background: done ? 'var(--gold)' : 'none', color: done ? 'var(--night)' : 'var(--gold-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 14 }}>
+                <IconHeart size={18} fill={done ? '#211932' : '#E3C98E'} />{d.deed_cheers.length}
+              </button>
+            </article>
+          )
+        })}
+      </section>
 
       {stats && (
         <section className="stats" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>

@@ -28,7 +28,7 @@ export default function Market() {
 
   const load = useCallback(async () => {
     if (!supabase) return
-    let query = supabase.from('trades').select('*, profiles(nickname,title_lv), trade_offers(id,user_id,offer,status,profiles(nickname,title_lv))')
+    let query = supabase.from('trades').select('*, profiles!user_id(nickname,title_lv), trade_offers(id,user_id,offer,status,profiles!user_id(nickname,title_lv))')
       .in('status', ['開放中', '交換中']).order('created_at', { ascending: false }).limit(50)
     if (kind !== '全部') query = query.eq('kind', kind)
     const [{ data }, { data: cs }] = await Promise.all([
