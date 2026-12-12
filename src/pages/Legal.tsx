@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { PageHead } from '../components/Ornaments'
 
-const CONTACT = 'ketchup0919@gmail.com'
+const CONTACT = 'ifjiao.office@gmail.com'
 const UPDATED = '2026 年 12 月 12 日'
 
 function Shell({ kicker, title, children }: { kicker: string; title: string; children: React.ReactNode }) {
