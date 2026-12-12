@@ -5,6 +5,7 @@ import { IconCandle, IconMoon, IconSpark, IconSwap } from '../components/Icons'
 import { cardById, drawCard, TITLES } from '../data/cards'
 import { todayTaipei, useProfile } from '../lib/profile'
 import { useStats } from '../lib/stats'
+import { SITE } from '../lib/supabase'
 import { IconHeart } from '../components/Icons'
 
 export default function Home() {
@@ -30,8 +31,8 @@ export default function Home() {
     if (!card) return
     const text = `我今天在 if 教抽到神諭卡「${card.roman} ${card.name}」：${card.oracle}`
     try {
-      if (navigator.share) await navigator.share({ title: 'if 教・今日神諭', text, url: location.origin })
-      else { await navigator.clipboard.writeText(`${text} ${location.origin}`); alert('已複製，可以貼給朋友了') }
+      if (navigator.share) await navigator.share({ title: 'if 教・今日神諭', text, url: SITE })
+      else { await navigator.clipboard.writeText(`${text} ${SITE}`); alert('已複製，可以貼給朋友了') }
     } catch { /* 使用者取消分享 */ }
   }
 

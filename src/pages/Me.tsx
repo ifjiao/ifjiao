@@ -4,6 +4,7 @@ import { PageHead } from '../components/Ornaments'
 import { IconLock } from '../components/Icons'
 import { CARDS, TITLES, levelFor } from '../data/cards'
 import { useProfile } from '../lib/profile'
+import { SITE } from '../lib/supabase'
 
 export default function Me() {
   const { profile, signOut } = useProfile()
@@ -15,7 +16,7 @@ export default function Me() {
   const [copied, setCopied] = useState(false)
 
   async function invite() {
-    const url = `${location.origin}/welcome?invite=${profile?.id ?? ''}`
+    const url = `${SITE}welcome?invite=${profile?.id ?? ''}`
     const text = `我在 if 教收集每天的小奇蹟，你也來入教吧！`
     try {
       if (navigator.share) await navigator.share({ title: 'if 教入教邀請', text, url })

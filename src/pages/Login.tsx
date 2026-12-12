@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { PageHead } from '../components/Ornaments'
-import { supabase } from '../lib/supabase'
+import { SITE, supabase } from '../lib/supabase'
 import { useProfile } from '../lib/profile'
 
 export default function Login() {
@@ -11,7 +11,7 @@ export default function Login() {
   const [err, setErr] = useState('')
   if (!supabase || session) return <Navigate to="/nickname" replace />
 
-  const back = `${location.origin}/nickname`
+  const back = `${SITE}nickname`
 
   async function google() {
     const { error } = await supabase!.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back } })

@@ -49,7 +49,7 @@ export default function App() {
   useInviteParam()
   return (
     <ProfileProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
         <Routes>
           <Route path="/welcome" element={<Welcome />} />
           <Route path="/nickname" element={<Nickname />} />
