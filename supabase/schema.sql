@@ -29,10 +29,11 @@ create policy "本人可建立自己的資料" on public.profiles for insert wit
 -- 本人只能改教名、頭銜；分數、水桶等欄位由下面的觸發器保護
 create policy "本人可修改教名" on public.profiles for update using (auth.uid() = id);
 
-create or replace function public.protect_profile() returns trigger language plpgsql as $$
+create or replace function public.protect_profile() returns trigger language plpgsql set search_path = public as $$
 begin
-  if current_setting('request.jwt.claim.role', true) = 'authenticated' then
-    new.points := old.points; new.devotion_cards := old.devotion_cards;
+  -- 只有資料庫自己的函式（會設定 ifjiao.trusted）才能改分數、卡片與處分
+  if coalesce(current_setting('ifjiao.trusted', true), '') <> 'on' then
+    new.points := old.points; new.devotion_cards := old.devotion_cards; new.free_card_week := old.free_card_week;
     new.muted_until := old.muted_until; new.strikes := old.strikes; new.banned := old.banned;
     new.invited_by := old.invited_by;
     if new.title_lv > (select coalesce(max(lv),1) from public.title_levels where need <= old.points) then
@@ -82,6 +83,7 @@ create or replace function public.add_points(uid uuid, act text, pts int) return
 language plpgsql security definer set search_path = public as $$
 declare before int;
 begin
+  perform set_config('ifjiao.trusted', 'on', true);
   select points into before from profiles where id = uid for update;
   if before is null then return; end if;
   insert into devotion_log(user_id, action, points) values (uid, act, pts);
@@ -233,6 +235,7 @@ language plpgsql security definer set search_path = public as $$
 declare uid uuid := auth.uid(); wk text := to_char(now() at time zone 'Asia/Taipei', 'IYYY-"W"IW'); p profiles; bid uuid; t text;
 begin
   if not can_speak(uid) then raise exception '目前無法使用'; end if;
+  perform set_config('ifjiao.trusted', 'on', true);
   select * into p from profiles where id = uid for update;
   if p.free_card_week is distinct from wk then
     update profiles set free_card_week = wk where id = uid; t := '免費卡';
@@ -330,7 +333,7 @@ create policy "對話期間可傳" on public.messages for insert with check (
   and exists (select 1 from public.chats c where c.id = chat_id and auth.uid() in (c.owner_id, c.partner_id)
               and c.closed_at is null and c.expires_at > now()));
 
-create or replace function public.flag_message() returns trigger language plpgsql as $$
+create or replace function public.flag_message() returns trigger language plpgsql set search_path = public as $$
 begin
   new.flagged := new.body ~* '(https?://|www\.|line|賴|匯款|轉帳|訂金|押金|帳號|驗證碼|atm|超商代碼|點數卡)';
   return new;
@@ -390,6 +393,7 @@ create or replace function public.apply_strike(uid uuid) returns void
 language plpgsql security definer set search_path = public as $$
 declare s int;
 begin
+  perform set_config('ifjiao.trusted', 'on', true);
   update profiles set strikes = strikes + 1 where id = uid returning strikes into s;
   if s = 1 then update profiles set muted_until = now() + interval '7 days' where id = uid;
   elsif s = 2 then update profiles set muted_until = now() + interval '30 days' where id = uid;
@@ -420,6 +424,7 @@ create or replace function public.claim_invite(inviter uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if inviter = auth.uid() then return; end if;
+  perform set_config('ifjiao.trusted', 'on', true);
   update profiles set invited_by = inviter where id = auth.uid() and invited_by is null
     and created_at > now() - interval '1 day';
   if found then
@@ -447,6 +452,7 @@ create or replace function public.refresh_unlocks() returns void
 language plpgsql security definer set search_path = public as $$
 declare uid uuid := auth.uid(); lv int;
 begin
+  if uid is null or not exists (select 1 from profiles where id = uid) then return; end if;
   select coalesce(max(t.lv),1) into lv from title_levels t, profiles p where p.id = uid and t.need <= p.points;
   insert into unlocked_cards(user_id, card_id)
   select uid, c from (values
@@ -465,3 +471,12 @@ end $$;
 
 -- 即時更新：燭火、集氣、對話
 alter publication supabase_realtime add table public.candles, public.blessing_cheers, public.messages, public.miracles;
+
+-- ============================================================
+-- 之後的修正（已套用在 Supabase：tighten_function_grants、protect_profile_by_role、anti_farming）
+-- 完整內容請看 Supabase 後台 Database → Migrations。重點：
+--  * 一般使用者（anon/authenticated）直接改資料時，分數、卡片、處分、系統貼文、祈福、交換狀態都被觸發器鎖住
+--  * 每種動作每天加分上限：分享奇蹟 5、善行 3、幫人集氣 20、點燈 3
+--  * 還願後不能取消再還一次
+--  * 觸發器函式不能被直接呼叫；需登入的函式不開放給訪客
+-- ============================================================

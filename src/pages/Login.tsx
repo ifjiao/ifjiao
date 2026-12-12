@@ -21,7 +21,7 @@ export default function Login() {
     e.preventDefault()
     setErr('')
     const { error } = await supabase!.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: back } })
-    if (error) setErr('寄送失敗，請確認信箱是否正確'); else setSent(true)
+    if (error) setErr(error.message.includes('not authorized') ? 'Email 登入還在準備中，請先用 Google 入教' : '寄送失敗，請確認信箱是否正確'); else setSent(true)
   }
 
   return (
