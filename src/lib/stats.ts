@@ -9,6 +9,7 @@ export type Stats = {
   good_deeds: number
   donated: number
   members: number
+  visits?: number
 }
 
 /** 全站統計，只有數字。示範模式回傳 null（不顯示假數字）。 */
@@ -19,4 +20,13 @@ export function useStats() {
     supabase.rpc('site_stats').then(({ data }) => { if (data) setS(data as Stats) })
   }, [])
   return s
+}
+
+/** 每個瀏覽器每次造訪只算一次緣分 */
+let bumped = false
+export function bumpVisit() {
+  if (!supabase || bumped) return
+  bumped = true
+  try { if (sessionStorage.getItem('if_visit')) return; sessionStorage.setItem('if_visit', '1') } catch { /* 無痕模式 */ }
+  supabase.rpc('bump_visit').then(() => {})
 }

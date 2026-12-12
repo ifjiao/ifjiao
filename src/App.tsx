@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom
 import Nav from './components/Nav'
 import { ProfileProvider, setPending, useProfile } from './lib/profile'
 import { isDemo } from './lib/supabase'
+import { bumpVisit } from './lib/stats'
 import Welcome from './pages/Welcome'
 import Nickname from './pages/Nickname'
 import Login from './pages/Login'
@@ -43,6 +44,7 @@ function useInviteParam() {
   useEffect(() => {
     const inv = new URLSearchParams(location.search).get('invite')
     if (inv) setPending({ invite: inv })
+    bumpVisit()
   }, [])
 }
 

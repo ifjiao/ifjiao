@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useProfile } from '../lib/profile'
+import { useStats } from '../lib/stats'
 import { CARDS } from '../data/cards'
 import { IconCandle, IconMoon, IconSpark, IconSwap } from '../components/Icons'
 
@@ -9,6 +10,7 @@ const STARS = [[40, 70, 0], [320, 110, .6], [90, 300, 1], [350, 380, .3], [24, 5
 export default function Welcome() {
   const [step, setStep] = useState(0)
   const { ready, session, profile } = useProfile()
+  const stats = useStats()
   if (ready && session && profile) return <Navigate to="/" replace />
   return (
     <div className="app" style={{ overflow: 'hidden' }}>
@@ -94,6 +96,7 @@ export default function Welcome() {
         {step < 2
           ? <button className="btn block" onClick={() => setStep(step + 1)}>繼續</button>
           : <Link to="/nickname" className="btn block">取一個教名，入教 ✦</Link>}
+        {stats?.visits ? <div className="note" style={{ textAlign: 'center' }}>已與 {stats.visits.toLocaleString()} 人次結下緣分</div> : null}
         <Link to="/login" style={{ fontSize: 14, color: 'var(--gold-2)', padding: '6px 12px' }}>已經是奕教徒了？直接登入</Link>
       </footer>
     </div>

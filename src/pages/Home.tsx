@@ -91,6 +91,9 @@ export default function Home() {
             <div className="stat"><b>{stats.wishes_fulfilled_month}</b><span>本月願望實現</span></div>
             <div className="stat"><b>{stats.candles_lit}</b><span>此刻燈火</span></div>
           </div>
+          <div className="note" style={{ textAlign: 'center' }}>
+            if 教已與 <b style={{ color: 'var(--gold-2)' }}>{(stats.visits ?? 0).toLocaleString()}</b> 人次結下緣分・<b style={{ color: 'var(--gold-2)' }}>{stats.members}</b> 位奕教徒
+          </div>
         </section>
       )}
 
