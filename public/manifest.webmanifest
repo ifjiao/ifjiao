@@ -1,0 +1,17 @@
+{
+  "name": "if 教｜好運神殿",
+  "short_name": "if 教",
+  "description": "收集日常的小奇蹟，也把好運傳給下一個人。",
+  "lang": "zh-Hant-TW",
+  "start_url": "/ifjiao/",
+  "scope": "/ifjiao/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#211932",
+  "theme_color": "#211932",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -7,6 +7,7 @@ import { todayTaipei, useProfile } from '../lib/profile'
 import { useStats } from '../lib/stats'
 import { SITE } from '../lib/supabase'
 import { IconHeart } from '../components/Icons'
+import InstallCard from '../components/InstallCard'
 
 export default function Home() {
   const { profile, update } = useProfile()
@@ -96,6 +97,8 @@ export default function Home() {
           </div>
         </section>
       )}
+
+      <InstallCard compact />
 
       <Link to="/guardian" style={{ display: 'flex', alignItems: 'center', gap: 12, border: '1px solid var(--gold)', borderRadius: 14, background: '#2E2450', padding: '12px 14px', color: 'var(--text)' }}>
         <span style={{ fontSize: 26, color: 'var(--gold-2)' }}>✧</span>

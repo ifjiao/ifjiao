@@ -4,6 +4,7 @@ import { PageHead } from '../components/Ornaments'
 import { IconLock } from '../components/Icons'
 import { CARDS, TITLES, levelFor } from '../data/cards'
 import { useProfile } from '../lib/profile'
+import InstallCard from '../components/InstallCard'
 import { SITE, supabase } from '../lib/supabase'
 
 export default function Me() {
@@ -44,6 +45,8 @@ export default function Me() {
         <span style={{ flex: 1, fontSize: 13, lineHeight: 1.5 }}><b style={{ color: 'var(--gold-2)' }}>我的好運守護原型</b><br />5 題小測驗＋你的 if 教紀錄，算出守護你的神諭卡</span>
         <span style={{ fontSize: 18, color: 'var(--gold-2)' }}>›</span>
       </Link>
+
+      <InstallCard />
 
       <Newsletter />
 
